@@ -1,0 +1,19 @@
+# Layer 1, weak: technically accurate, tells the reader very little.
+sf_accounts:
+  account_status: The status of the account.
+  is_internal: Internal flag.
+  churn_date: The churn date.
+contracts:
+  contract_type: The type of contract.
+  annual_value: The annual value.
+stripe_subscriptions:
+  status: The subscription status.
+  mrr: Monthly recurring revenue.
+fct_arr_daily: ARR by day.
+arr_snapshot_legacy: ARR by month.
+usage_daily:
+  traces: Number of traces.
+  active_users: Number of active users.
+opportunities:
+  qualified_date: Date the opportunity was qualified.
+  close_date: Date the opportunity closed.

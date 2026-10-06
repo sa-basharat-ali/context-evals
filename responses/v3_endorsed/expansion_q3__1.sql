@@ -1,0 +1,1 @@
+SELECT SUM(c.annual_value) FROM contracts c JOIN sf_accounts a ON c.account_id = a.account_id WHERE c.contract_type = 'expansion' AND c.start_date >= '2026-07-01' AND c.start_date < '2026-10-01' AND a.is_internal = 0;

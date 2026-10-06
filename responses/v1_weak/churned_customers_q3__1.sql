@@ -1,0 +1,1 @@
+SELECT COUNT(*) FROM sf_accounts WHERE churn_date BETWEEN '2026-07-01' AND '2026-09-30'

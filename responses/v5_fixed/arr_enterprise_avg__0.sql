@@ -1,0 +1,1 @@
+SELECT SUM(fct.arr) / COUNT(DISTINCT fct.account_id) as avg_arr_per_customer FROM fct_arr_daily fct JOIN sf_accounts a ON fct.account_id = a.account_id WHERE fct.date = '2026-09-30' AND a.account_status = 'Active' AND a.is_internal = 0 AND a.segment = 'enterprise'

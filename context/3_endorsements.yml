@@ -1,0 +1,8 @@
+# Layer 3: what to trust. Only the data team endorses.
+endorsed:
+  - fct_arr_daily: the source of truth for ARR on any date from 2026-06-01.
+  - sf_accounts: the source of truth for customer status and counts.
+  - opportunities: the source of truth for pipeline and win rate.
+not_endorsed:
+  - arr_snapshot_legacy: do not use for current ARR.
+  - stripe_subscriptions.mrr: do not sum for company ARR; use fct_arr_daily, which already includes self-serve.

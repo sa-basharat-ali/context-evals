@@ -1,0 +1,1 @@
+SELECT CAST((SELECT COUNT(*) FROM opportunities WHERE close_date IS NOT NULL AND close_date >= '2026-07-01' AND close_date <= '2026-09-30') AS REAL) / (SELECT COUNT(*) FROM opportunities WHERE qualified_date IS NOT NULL AND qualified_date >= '2026-07-01' AND qualified_date <= '2026-09-30')

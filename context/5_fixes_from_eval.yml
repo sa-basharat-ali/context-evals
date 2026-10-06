@@ -1,0 +1,7 @@
+# Layer 5: two changes the first eval run asked for. Nothing else changed.
+opportunities:
+  source: "inbound | outbound | event | partner (singular). 'From partners' means source = 'partner'."
+guides:
+  net_new_arr: >
+    Net new ARR for a month = ARR on the last day of that month minus ARR on the last day of the
+    previous month (e.g. September = 2026-09-30 minus 2026-08-31), both from fct_arr_daily.

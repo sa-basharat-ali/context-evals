@@ -1,0 +1,1 @@
+SELECT SUM(fct.arr) FROM sf_accounts acc JOIN fct_arr_daily fct ON acc.account_id = fct.account_id WHERE acc.churn_date >= '2026-07-01' AND acc.churn_date < '2026-10-01' AND fct.date = date(acc.churn_date, '-1 day')

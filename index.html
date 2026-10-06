@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Context evals</title>
+<meta name="description" content="Did that context change make the data agent better? 252 real agent answers across six context versions, scored against golden SQL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f7f5; --card:#ffffff; --ink:#16181a; --mute:#5f666b; --line:#dfe3e0; --line2:#eceeec; --chip:#f0f2f0;
+  --add:#1a7f37; --add-bg:#e6f4ea; --del:#c4302b; --del-bg:#fbe9e7; --warn:#9a6700; --warn-bg:#fff4d6;
+  --h0:#eef0ee; --h1:#f7d9b8; --h2:#cfe6c3; --h3:#5fae6f;
+  --mono:"Geist Mono",ui-monospace,Menlo,monospace; --sans:"Geist",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e1011; --card:#15181a; --ink:#e6e8e6; --mute:#9aa29f; --line:#2a2f31; --line2:#202426; --chip:#1d2124;
+  --add:#57c27a; --add-bg:#15301f; --del:#ff7b72; --del-bg:#3a1a18; --warn:#e3b341; --warn-bg:#33290f;
+  --h0:#1d2124; --h1:#5a3b1d; --h2:#2c4a2f; --h3:#3f9a57; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 var(--sans);padding:28px 16px 64px;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;display:grid;gap:18px}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);background:var(--card);border-radius:8px}
+.strip div{padding:9px 16px;border-right:1px solid var(--line)}.strip div:last-child{border-right:0}
+.lbl{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.val{font-weight:500;font-size:14px}
+header{padding:8px 2px 2px}
+.kicker{font:500 12.5px var(--mono);color:var(--mute)}
+.kicker b{color:var(--add);font-weight:600}
+h1{font:700 clamp(28px,4.4vw,40px)/1.1 var(--sans);letter-spacing:-.025em;margin:10px 0 12px;text-wrap:balance}
+.lede{color:var(--mute);max-width:66ch;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.card>h2{font:600 15px var(--sans);margin:0;padding:12px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card>h2 .n{font:500 12px var(--mono);color:var(--mute)}
+.body{padding:16px 18px}
+p{margin:0 0 12px;max-width:68ch}
+.commits{list-style:none;margin:0;padding:0}
+.commit{display:grid;grid-template-columns:44px minmax(0,1fr) 120px;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line2)}
+.commit:last-child{border-bottom:0}
+.sha{font:600 12px var(--mono);color:var(--mute)}
+.msg{font-weight:500}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.chip{font:500 11.5px var(--mono);padding:1px 7px;border-radius:999px;background:var(--chip);color:var(--mute);white-space:nowrap}
+.chip.add{background:var(--add-bg);color:var(--add)}.chip.del{background:var(--del-bg);color:var(--del)}
+.score{text-align:right}
+.score b{font:600 18px var(--mono)}
+.bar{height:6px;background:var(--h0);border-radius:3px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--add)}
+.gridwrap{overflow-x:auto}
+table.heat{border-collapse:separate;border-spacing:3px;font:12.5px var(--mono);min-width:520px;width:100%}
+.heat th{font-weight:500;color:var(--mute);text-align:center;padding:4px}
+.heat th:first-child{text-align:left}
+.heat td.q{color:var(--ink);padding-right:10px;white-space:nowrap}
+.heat td.c{text-align:center;border-radius:4px;padding:6px 0;font-weight:600}
+.c0{background:var(--h0);color:var(--mute)}.c1{background:var(--h1)}.c2{background:var(--h2)}.c3{background:var(--h3);color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font:12px var(--mono);color:var(--mute);margin-top:10px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}
+.stat{background:var(--card);padding:14px 18px}
+.stat b{display:block;font:600 26px var(--mono);letter-spacing:-.02em}
+.stat span{font-size:13.5px;color:var(--mute)}
+pre.diff{margin:0;font:12.5px/1.65 var(--mono);overflow-x:auto;padding:12px 0;background:var(--card)}
+pre.diff span{display:block;padding:0 18px;white-space:pre}
+.d-del{background:var(--del-bg);color:var(--del)}.d-add{background:var(--add-bg);color:var(--add)}.d-ctx{color:var(--mute)}
+.got{border-color:var(--warn)}.got>h2{background:var(--warn-bg);color:var(--warn)}
+code{font:13px var(--mono);background:var(--chip);padding:1px 5px;border-radius:4px}
+.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 22px;font-size:13.5px}
+.files code{background:none;padding:0;font-weight:500}
+footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+a{color:var(--add)}
+@media (max-width:620px){
+  .strip{grid-template-columns:1fr}.strip div{border-right:0;border-bottom:1px solid var(--line)}
+  .commit{grid-template-columns:36px 1fr}.score{grid-column:2;text-align:left}
+  .stats{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="strip">
+    <div><div class="lbl">Role</div><div class="val">Analytics Engineer</div></div>
+    <div><div class="lbl">Company</div><div class="val">LangChain</div></div>
+    <div><div class="lbl">Candidate</div><div class="val">Syed Ahmed Basharat Ali</div></div>
+  </div>
+
+  <header>
+    <div class="kicker">evals / context &nbsp;·&nbsp; <b>41/42 passing</b> on the last change</div>
+    <h1>Did that context change make the data agent better?</h1>
+    <p class="lede">A real LLM agent answered 14 business questions against a synthetic warehouse for a developer-tools company, under six versions of its context, three times each. That's 252 SQL answers, each run and checked against a golden query. The layers follow <a href="https://www.langchain.com/blog/agent-data-stack">How we built LangChain's agent-first data stack</a>: dbt descriptions, endorsements, workspace guides. The post's next step is evals, and this is a working version of one.</p>
+  </header>
+
+  <section class="card">
+    <h2>Context history <span class="n">each change re-runs the full question set</span></h2>
+    <ol class="commits">
+      <li class="commit"><span class="sha">v0</span><div><div class="msg">Schema only</div><div class="chips"><span class="chip">baseline</span></div></div><div class="score"><b>38%</b><div class="bar"><i style="width:38%"></i></div></div></li>
+      <li class="commit"><span class="sha">v1</span><div><div class="msg">Add column descriptions, weak: "The status of the account."</div><div class="chips"><span class="chip add">+ arr_enterprise_avg</span><span class="chip del">− win_rate_q3</span></div></div><div class="score"><b>43%</b><div class="bar"><i style="width:43%"></i></div></div></li>
+      <li class="commit"><span class="sha">v2</span><div><div class="msg">Rewrite descriptions: grain, allowed values, default filters</div><div class="chips"><span class="chip add">+ 6 questions</span><span class="chip del">− net_new_arr_sep</span></div></div><div class="score"><b>81%</b><div class="bar"><i style="width:81%"></i></div></div></li>
+      <li class="commit"><span class="sha">v3</span><div><div class="msg">Add endorsements: fct_arr_daily is ARR; the legacy snapshot is not</div><div class="chips"><span class="chip add">+ net_new_arr_sep</span><span class="chip add">+ pipeline_week</span><span class="chip add">+ top_usage_deployment</span><span class="chip del">− partner_wins_q3</span></div></div><div class="score"><b>83%</b><div class="bar"><i style="width:83%"></i></div></div></li>
+      <li class="commit"><span class="sha">v4</span><div><div class="msg">Add workspace guides: weekly pipeline, usage by deployment, churned ARR, win rate</div><div class="chips"><span class="chip">fixed none</span><span class="chip del">− net_new_arr_sep</span></div></div><div class="score"><b>90%</b><div class="bar"><i style="width:90%"></i></div></div></li>
+      <li class="commit"><span class="sha">v5</span><div><div class="msg">Two lines the eval asked for: <code>source</code> values, net new ARR baseline</div><div class="chips"><span class="chip add">+ net_new_arr_sep</span><span class="chip add">+ partner_wins_q3</span><span class="chip">broke none</span></div></div><div class="score"><b>98%</b><div class="bar"><i style="width:98%"></i></div></div></li>
+    </ol>
+  </section>
+  <p>The total rose with every change. It also hid a regression in four of the five. The thing to review on a context PR is the question-level diff, not the score.</p>
+
+  <section class="card">
+    <h2>Every question, every version <span class="n">correct out of 3 samples</span></h2>
+    <div class="body">
+      <div class="gridwrap"><table class="heat">
+        <thead><tr><th>question</th><th>v0</th><th>v1</th><th>v2</th><th>v3</th><th>v4</th><th>v5</th></tr></thead>
+        <tbody>
+          <tr><td class="q">active_customers</td><td class="c c0">0</td><td class="c c0">0</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td></tr>
+          <tr><td class="q">arr_today</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td></tr>
+          <tr><td class="q">arr_enterprise_avg</td><td class="c c0">0</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c2">2</td><td class="c c3">3</td><td class="c c3">3</td></tr>
+          <tr><td class="q">top5_arr</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td></tr>
+          <tr><td class="q">net_new_arr_sep</td><td class="c c2">2</td><td class="c c2">2</td><td class="c c1">1</td><td class="c c2">2</td><td class="c c1">1</td><td class="c c3">3</td></tr>
+          <tr><td class="q">expansion_q3</td><td class="c c0">0</td><td class="c c1">1</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td></tr>
+          <tr><td class="q">churned_customers_q3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td></tr>
+          <tr><td class="q">churned_arr_q3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td></tr>
+          <tr><td class="q">paying_selfserve</td><td class="c c0">0</td><td class="c c0">0</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td></tr>
+          <tr><td class="q">pipeline_week</td><td class="c c0">0</td><td class="c c0">0</td><td class="c c1">1</td><td class="c c2">2</td><td class="c c3">3</td><td class="c c2">2</td></tr>
+          <tr><td class="q">win_rate_q3</td><td class="c c2">2</td><td class="c c0">0</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td></tr>
+          <tr><td class="q">partner_wins_q3</td><td class="c c0">0</td><td class="c c0">0</td><td class="c c2">2</td><td class="c c0">0</td><td class="c c1">1</td><td class="c c3">3</td></tr>
+          <tr><td class="q">top_usage_deployment</td><td class="c c0">0</td><td class="c c0">0</td><td class="c c0">0</td><td class="c c2">2</td><td class="c c3">3</td><td class="c c3">3</td></tr>
+          <tr><td class="q">selfhosted_customers</td><td class="c c0">0</td><td class="c c0">0</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td><td class="c c3">3</td></tr>
+        </tbody>
+      </table></div>
+      <div class="legend"><span><i class="c0"></i>0/3</span><span><i class="c1"></i>1/3</span><span><i class="c2"></i>2/3</span><span><i class="c3"></i>3/3</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>What the failures looked like</h2>
+    <div class="stats">
+      <div class="stat"><b>0</b><span>SQL errors in 252 answers</span></div>
+      <div class="stat"><b>29 of 70</b><span>wrong answers returned a confident 0 or null</span></div>
+      <div class="stat"><b>14 of 84</b><span>question-versions where the 3 samples disagreed</span></div>
+    </div>
+    <div class="body" style="padding-top:16px">
+      <p>Every wrong answer ran cleanly. The commonest failure was a filter on a value that doesn't exist, <code>stage = 'Won'</code> or <code>source = 'partners'</code>, which returns an empty set and looks like an answer. Only a golden result catches that. And with samples disagreeing on one question-version in six, scoring a single sample would report noise as regressions and miss some real ones.</p>
+      <p style="margin:0">Weak descriptions moved the agent 5 points. Strong ones, with grain, allowed values and a default filter like the post's <code>account_status</code> example, moved it 38.</p>
+    </div>
+  </section>
+
+  <section class="card got">
+    <h2>The part I got wrong</h2>
+    <div class="body">
+      <p>I wrote the strong descriptions and considered them done. I'd listed the values for <code>stage</code> but not for <code>source</code>, so once endorsements were in, the agent wrote <code>'partners'</code> three times out of three and got 0. And nothing said where a month's net new ARR starts, so samples split between August 31 and September 1. The fix was two lines, and v5 broke nothing:</p>
+    </div>
+<pre class="diff"><span class="d-ctx">  opportunities:</span><span class="d-del">-   (source: undocumented)</span><span class="d-add">+   source: "inbound | outbound | event | partner (singular)"</span><span class="d-ctx">  guides:</span><span class="d-add">+   net_new_arr: ARR on the last day of the month minus ARR on the last day of the prior month</span></pre>
+  </section>
+
+  <section class="card">
+    <h2>Repo</h2>
+    <div class="body">
+      <p><code>python3 score.py</code> re-scores the 252 cached answers in about 2 seconds on the standard library. <code>python3 agent.py</code> asks the agent again; <code>AGENT_CMD</code> swaps in any CLI that reads a prompt on stdin.</p>
+      <div class="files">
+        <div><code>context/</code><br>weak and strong descriptions, endorsements, guides, the fixes</div>
+        <div><code>questions.py</code><br>14 questions, golden SQL, how each is compared</div>
+        <div><code>responses/</code><br>every SQL answer the agent wrote</div>
+        <div><code>score.py</code><br>per-version scores and the fixed/broke diff</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Synthetic warehouse, fixed seed. Agent: Claude Haiku via the Claude Code CLI.</span>
+    <span>Syed Ahmed Basharat Ali · sabasharat.ali@gmail.com · <a href="https://basharat.net">basharat.net</a> · <a href="https://github.com/sa-basharat-ali/context-evals">source</a></span>
+  </footer>
+</div>
+</body>
+</html>

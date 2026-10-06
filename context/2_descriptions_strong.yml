@@ -1,0 +1,36 @@
+# Layer 2, strong: grain, allowed values, interpretation, default filters.
+sf_accounts:
+  _table: One row per account in the CRM. Includes prospects, customers, former customers and internal sandboxes.
+  account_status: >
+    Current lifecycle status in the CRM. Active means the account has a paid contract or a paying
+    subscription today. Churned means it had one and no longer does. Prospect means it has never paid.
+    For customer reporting, filter to Active unless the question explicitly includes churned or prospective accounts.
+  is_internal: >
+    1 for sandboxes our own teams opened. They are not customers. Exclude is_internal = 1 from every
+    customer count. They carry no revenue.
+  churn_date: The date a Churned account stopped paying. Null for Active and Prospect accounts.
+contracts:
+  _table: One row per sales-led contract term. A renewal is a new row; an expansion is its own row that runs alongside the base term.
+  contract_type: "new | renewal | expansion. Expansion ARR is the annual_value of expansion rows, counted on start_date."
+  annual_value: Annualized contract value in USD for that row only.
+  end_date: Exclusive. A contract is in force on day d when start_date <= d < end_date.
+stripe_subscriptions:
+  _table: One row per self-serve subscription.
+  status: >
+    active | past_due | trialing | canceled. Paying means active or past_due. Trialing is not paying and
+    is not a customer yet.
+  mrr: Monthly price in USD. ARR for a paying subscription is mrr * 12.
+fct_arr_daily:
+  _table: >
+    One row per account per day with ARR > 0, from 2026-06-01. ARR = contracts in force that day +
+    12 * mrr of paying subscriptions. Internal sandboxes are not in it. For ARR on a date, sum arr where date = that date.
+arr_snapshot_legacy:
+  _table: Monthly ARR snapshot from the previous BI tool. Stopped updating after 2026-03 and counted trials as revenue.
+usage_daily:
+  _table: One row per account per day with activity. deployment_type is cloud, hybrid or self_hosted.
+  traces: Traces received. Always 0 for self_hosted, which sends no traces.
+  active_users: Distinct users active that day. Reported by every deployment type, including self_hosted.
+opportunities:
+  _table: One row per opportunity. stage is discovery, qualified, proposal, closed_won or closed_lost.
+  qualified_date: Date it became qualified pipeline. Null if it never qualified.
+  close_date: Date it was won or lost. Null while open.
